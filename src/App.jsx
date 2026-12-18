@@ -33,7 +33,7 @@ const FEATURED_JOBS = [{
 }];
 
 function App() {
-  const [active, setActive] = useState('home');
+  const [active, setActive] = useState(() => { const requested = new URLSearchParams(window.location.search).get('section'); return ['home','about','services','jobs','candidate','tracking','employer','contact','privacy'].includes(requested) ? requested : 'home'; });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [jobs, setJobs] = useState(FEATURED_JOBS);
   const [notice, setNotice] = useState('');
@@ -66,7 +66,7 @@ function App() {
       setJobs([...data, ...uniqueFeatured]);
     }
   }
-  function go(id) { setActive(id); setMobileOpen(false); setNotice(''); if(id==='tracking') setTrackingResult(null); window.scrollTo({ top:0, behavior:'smooth' }); }
+  function go(id) { setActive(id); setMobileOpen(false); setNotice(''); if(id==='tracking') setTrackingResult(null); const nextUrl = id === 'home' ? '/' : `/?section=${encodeURIComponent(id)}`; window.history.replaceState({}, '', nextUrl); window.scrollTo({ top:0, behavior:'smooth' }); }
   function secureHex(bytes=16) { const data=new Uint8Array(bytes); crypto.getRandomValues(data); return Array.from(data,b=>b.toString(16).padStart(2,'0')).join(''); }
   async function sha256Hex(value) { const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)); return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''); }
   async function trackApplication(e) { e.preventDefault(); setTrackingBusy(true); setTrackingResult(null); setNotice(''); try { if(!supabase) throw new Error('Application tracking is temporarily unavailable. Please email info@techglovia.com for help.'); const {data,error}=await supabase.rpc('track_candidate_application',{p_reference:tracking.reference.trim(),p_access_code:tracking.accessCode.trim()}); if(error) throw error; const result=Array.isArray(data)?data[0]:data; if(!result) throw new Error('We could not find an application with those details. Check your reference number and access code.'); setTrackingResult(result); } catch(err) { setNotice(err.message || 'Unable to check your application right now.'); } finally { setTrackingBusy(false); } }
